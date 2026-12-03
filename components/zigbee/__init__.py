@@ -43,6 +43,7 @@ from esphome.const import (
     CONF_VERSION,
     CONF_WIFI,
     Toolchain,
+    __version__ as ESPHOME_VERSION,
 )
 from esphome.core import CORE, EsphomeError
 from esphome.coroutine import CoroPriority, coroutine_with_priority
@@ -139,6 +140,10 @@ def validate_number(x):
     return x
 
 
+def validate_light(x):
+    return x
+
+
 async def setup_binary_sensor(sensor, config):
     pass
 
@@ -148,6 +153,10 @@ async def setup_sensor(sensor, config):
 
 
 async def setup_switch(switch, config):
+    pass
+
+
+async def setup_light(light, config):
     pass
 
 
@@ -271,9 +280,10 @@ def final_validate(config):
         config.get(CONF_COMPONENTS)
         and config[CONF_COMPONENTS] != "none"
         and CORE.toolchain != Toolchain.PLATFORMIO
+        and cv.Version.parse(ESPHOME_VERSION) < cv.Version(2026, 12, 0)
     ):
         raise cv.Invalid(
-            "Zigbee basic mode is only supported with PlatformIO toolchain. Please switch to PlatformIO."
+            "Zigbee basic mode is only supported with PlatformIO toolchain on esphome < 2026.12. Please update or switch to PlatformIO."
         )
     esp_conf = fv.full_config.get()["esp32"]
     if CONF_PARTITIONS in esp_conf:
@@ -578,7 +588,7 @@ async def to_code(config):
     # create endpoints
     global ep_list  # noqa: PLW0603
     ep_list, added_ids = create_ep(config, CORE.config)
-    if added_ids:
+    if added_ids and (cv.Version.parse(ESPHOME_VERSION) < cv.Version(2026, 12, 0)):
         # update ESPHOME_COMPONENT_COUNT via pre build script
         cg.add_define("ZB_ESPHOME_COMPONENT_COUNT", comp_ids + added_ids)
         add_extra_script(
